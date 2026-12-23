@@ -28,7 +28,7 @@ module DeepL
       end
 
       handle_response(response)
-      parse_rephrase_response(response)
+      parse_rephrase_response(response, text.size)
     end
 
     def correct_text(
@@ -53,7 +53,7 @@ module DeepL
       end
 
       handle_response(response)
-      parse_rephrase_response(response)
+      parse_rephrase_response(response, text.size)
     end
 
     private def api_url_rephrase : String
@@ -64,9 +64,8 @@ module DeepL
       api_url("/v2/write/correct")
     end
 
-    private def parse_rephrase_response(response) : Array(RephraseResult)
-      parsed_response = JSON.parse(response.body)
-      parsed_response["improvements"].as_a.map do |improvement|
+    private def parse_rephrase_response(response : Crest::Response, expected_count : Int32) : Array(RephraseResult)
+      parse_result_items(response, "improvements", expected_count).map do |improvement|
         RephraseResult.new(
           detected_source_language: improvement["detected_source_language"].as_s,
           text: improvement["text"].as_s,

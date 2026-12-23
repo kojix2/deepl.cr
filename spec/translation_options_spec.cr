@@ -43,19 +43,20 @@ private def translation_options_document_status_response : RecordingServer::Scri
 end
 
 describe "translation options" do
-  it "sends text glossary_ids as a JSON array" do
+  it "sends text glossary_ids as a JSON array and lets DeepL detect the source language" do
     with_translation_options_server([translation_options_text_response]) do |server|
       result = translation_options_translator(server).translate_text(
         "hello",
         "DE",
-        "EN",
         glossary_ids: ["glossary-one", "glossary-two"],
       )
 
       result.first.text.should eq("Hallo")
       request = server.requests.first
       request.resource.should eq("/v2/translate")
-      JSON.parse(request.body)["glossary_ids"].as_a.map(&.as_s).should eq(["glossary-one", "glossary-two"])
+      body = JSON.parse(request.body)
+      body["glossary_ids"].as_a.map(&.as_s).should eq(["glossary-one", "glossary-two"])
+      body["source_lang"]?.should be_nil
     end
   end
 
@@ -152,9 +153,6 @@ describe "translation options" do
 
     expect_raises(ArgumentError, /at most 5/) do
       translator.translate_text("hello", "DE", "EN", glossary_ids: ["1", "2", "3", "4", "5", "6"])
-    end
-    expect_raises(ArgumentError, /source_lang/) do
-      translator.translate_text("hello", "DE", glossary_ids: ["glossary-id"])
     end
     expect_raises(ArgumentError, /glossary_id/) do
       translator.translate_text("hello", "DE", "EN", glossary_id: "glossary-id", glossary_ids: ["other-id"])

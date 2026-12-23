@@ -169,7 +169,10 @@ module DeepL
       translation_memory_threshold : Int32? = nil,
       enable_watermark : Bool? = nil,
     ) : DocumentHandle
-      validate_glossary_ids(glossary_ids, source_lang, glossary_id, glossary_name)
+      validate_glossary_ids(glossary_ids, glossary_id, glossary_name)
+      if glossary_ids && !source_lang
+        raise ArgumentError.new("source_lang is required when using glossary_ids.")
+      end
 
       path = Path[path] if path.is_a?(String)
       if glossary_name

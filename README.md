@@ -56,9 +56,11 @@ Use an ID for automation. Name-based helpers are conveniences only: a name
 must resolve to exactly one glossary, otherwise the library raises
 `AmbiguousGlossaryNameError` and asks the caller to select an ID explicitly.
 
-Text and document translation can use up to five glossary IDs. Supplying
-`glossary_ids` requires `source_lang` and cannot be combined with
-`glossary_id` or `glossary_name`.
+Text and document translation can use up to five glossary IDs. Choose one of
+`glossary_ids`, `glossary_id`, or `glossary_name`. With a glossary, document
+translation requires `source_lang`. For text translation, omitting
+`source_lang` lets DeepL detect the source language. Each glossary must
+contain a dictionary for that source language and the requested target.
 
 ```crystal
 result = t.translate_text(

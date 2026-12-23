@@ -37,6 +37,26 @@ describe "HTTP transport contracts" do
     end
   end
 
+  it "rejects a partial text translation batch and retains the trace ID" do
+    server = RecordingServer.new([
+      RecordingServer::ScriptedResponse.new(
+        200,
+        %({"translations":[{"text":"Hallo","detected_source_language":"EN"}]}),
+        {"X-Trace-ID" => "trace-partial"},
+      ),
+    ])
+
+    begin
+      translator = DeepL::Translator.new(auth_key: "test-key", server_url: server.url)
+      error = expect_raises(DeepL::RequestError, "DeepL response item count for 'translations' was 1 (expected 2).") do
+        translator.translate_text(["hello", "goodbye"], "DE")
+      end
+      error.trace_id.should eq("trace-partial")
+    ensure
+      server.close
+    end
+  end
+
   it "routes rephrase and correct through their distinct write endpoints" do
     responses = Array.new(2) do
       RecordingServer::ScriptedResponse.new(
@@ -54,6 +74,28 @@ describe "HTTP transport contracts" do
         "/v2/write/rephrase",
         "/v2/write/correct",
       ])
+    ensure
+      server.close
+    end
+  end
+
+  it "rejects empty rephrase results and partial correction batches" do
+    server = RecordingServer.new([
+      RecordingServer::ScriptedResponse.new(200, %({"improvements":[]})),
+      RecordingServer::ScriptedResponse.new(
+        200,
+        %({"improvements":[{"text":"hello","detected_source_language":"en","target_language":"en-US"}]}),
+      ),
+    ])
+
+    begin
+      translator = DeepL::Translator.new(auth_key: "test-key", server_url: server.url)
+      expect_raises(DeepL::RequestError, "DeepL response item count for 'improvements' was 0 (expected 1).") do
+        translator.rephrase_text("helo", "en")
+      end
+      expect_raises(DeepL::RequestError, "DeepL response item count for 'improvements' was 1 (expected 2).") do
+        translator.correct_text(["helo", "goodby"], "en")
+      end
     ensure
       server.close
     end

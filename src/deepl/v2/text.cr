@@ -30,7 +30,7 @@ module DeepL
       glossary_ids : Array(String)? = nil,
       reporting_tag : String? = nil,
     ) : Array(TextResult)
-      validate_glossary_ids(glossary_ids, source_lang, glossary_id, glossary_name)
+      validate_glossary_ids(glossary_ids, glossary_id, glossary_name)
       validate_reporting_tag(reporting_tag)
 
       if glossary_name
@@ -76,12 +76,11 @@ module DeepL
       end
 
       handle_response(response)
-      parse_translate_text_response(response)
+      parse_translate_text_response(response, text.size)
     end
 
-    private def parse_translate_text_response(response) : Array(TextResult)
-      parsed_response = JSON.parse(response.body)
-      parsed_response["translations"].as_a.map do |translation|
+    private def parse_translate_text_response(response : Crest::Response, expected_count : Int32) : Array(TextResult)
+      parse_result_items(response, "translations", expected_count).map do |translation|
         TextResult.new(
           text: translation["text"].as_s,
           detected_source_language: translation["detected_source_language"].as_s,

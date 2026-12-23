@@ -129,6 +129,15 @@ module DeepL
       raise response_error(response, glossary)
     end
 
+    private def parse_result_items(response : Crest::Response, field : String, expected_count : Int32) : Array(JSON::Any)
+      items = JSON.parse(response.body)[field].as_a
+      return items if items.size == expected_count
+
+      error = RequestError.new("DeepL response item count for '#{field}' was #{items.size} (expected #{expected_count}).")
+      error.trace_id = response.http_client_res.headers["X-Trace-ID"]?
+      raise error
+    end
+
     private def response_error(response : Crest::Response, glossary : Bool) : DeepLError
       status_code = response.status_code.to_i
       error = if glossary && status_code == HTTP::Status::NOT_FOUND.to_i
@@ -185,14 +194,12 @@ module DeepL
 
     private def validate_glossary_ids(
       glossary_ids : Array(String)?,
-      source_lang,
       glossary_id,
       glossary_name,
     ) : Nil
       return unless glossary_ids
 
       raise ArgumentError.new("glossary_ids accepts at most 5 glossary IDs.") if glossary_ids.size > 5
-      raise ArgumentError.new("source_lang is required when using glossary_ids.") unless source_lang
       if glossary_id || glossary_name
         raise ArgumentError.new("glossary_ids cannot be used with glossary_id or glossary_name.")
       end

@@ -119,10 +119,10 @@ describe "deepl-mock integration" do
     translated = translator.translate_text(
       "proton beam",
       "DE",
-      "EN",
       glossary_ids: [glossary.glossary_id],
     )
     translated.first.text.should eq("Protonenteilchenstrahl")
+    translated.first.detected_source_language.should eq("EN")
 
     patched = translator.patch_multilingual_glossary(
       glossary.glossary_id,
